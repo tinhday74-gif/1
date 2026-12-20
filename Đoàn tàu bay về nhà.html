@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Đoàn tàu bay về nhà</title>
+<meta name="claude:search" content="Hoạt hình 3D vũ trụ: đoàn tàu hỏa bay qua các vì sao, xuyên dải Ngân Hà xoắn ốc, bay ngang các hành tinh (Sao Hải Vương, Thiên Vương, Thổ có vành đai, Mộc, Hỏa, Kim) và Mặt Trời, tới Trái Đất rồi hạ cánh xuống đường ray trước ngôi nhà nhỏ. Camera bay theo tàu, có nút phát lại.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:#04050c;overflow:hidden;font-family:Georgia,"Times New Roman",serif;color:#f3ecd8}
+canvas{display:block}
+#cap{position:fixed;left:8%;right:8%;bottom:calc(58px + env(safe-area-inset-bottom,0px));text-align:center;font-family:Arial,sans-serif;font-weight:300;letter-spacing:.04em;font-size:clamp(18px,4.5vw,30px);transition:opacity .6s;pointer-events:none;text-shadow:0 2px 18px #000,0 0 35px #8bbcff}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+#topline{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));left:18px;display:flex;flex-direction:column;gap:4px;pointer-events:none;text-shadow:0 2px 12px #000}
+.brand{font:700 11px Arial,sans-serif;letter-spacing:.28em;color:#f5d9a1}.tag{font:10px Arial,sans-serif;letter-spacing:.18em;color:#b9c9e6;opacity:.85}
+#hud{position:fixed;left:18px;right:18px;bottom:calc(15px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:12px;font:10px Arial,sans-serif;letter-spacing:.15em;color:#e7eaf6;text-shadow:0 2px 8px #000;pointer-events:none}
+#phase{min-width:94px}#pct{min-width:40px;text-align:right;color:#f4d59c}.track{height:2px;flex:1;background:rgba(255,255,255,.25);overflow:hidden}.track i{display:block;width:0;height:100%;background:linear-gradient(90deg,#76bfff,#ffe0a2);box-shadow:0 0 10px #8fcaff;transition:width .15s}
+#btn{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:14px;background:rgba(5,12,28,.48);backdrop-filter:blur(10px);border:1px solid rgba(245,220,170,.65);color:#f3ecd8;padding:9px 15px;border-radius:24px;font:13px Arial,sans-serif;letter-spacing:.04em;cursor:pointer}
+#btn:focus-visible{outline:2px solid #f2b84b;outline-offset:3px}
+#error{display:none;position:fixed;inset:0;align-items:center;justify-content:center;text-align:center;padding:30px;background:#050914;color:#fff;font:15px Arial,sans-serif;line-height:1.6;z-index:10}
+@media(max-width:520px){#topline{left:13px;top:calc(12px + env(safe-area-inset-top,0px))}#btn{right:10px;top:calc(10px + env(safe-area-inset-top,0px));padding:8px 11px}#hud{left:13px;right:13px}#phase{min-width:80px;font-size:9px}}
+#ask{display:none;position:fixed;left:0;right:0;bottom:calc(120px + env(safe-area-inset-bottom,0px));flex-direction:column;align-items:center;gap:14px;z-index:5;text-align:center;font:300 clamp(17px,4.5vw,26px) Arial,sans-serif;text-shadow:0 2px 14px #000}
+#ask div{display:flex;gap:14px}
+#ask button{min-width:110px;padding:11px 22px;border-radius:26px;font:15px Arial,sans-serif;cursor:pointer;color:#f3ecd8;background:rgba(5,12,28,.6);border:1px solid rgba(245,220,170,.8);backdrop-filter:blur(10px)}
+#ask button.y{background:rgba(242,184,75,.9);color:#1a1205;border-color:#f2b84b}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+#bank{display:none;position:fixed;inset:0;z-index:20;background:#030b20}#bank iframe{width:100%;height:100%;border:0}#bankx{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:10px;z-index:21;background:rgba(5,12,28,.7);border:1px solid rgba(245,220,170,.7);color:#f3ecd8;padding:8px 14px;border-radius:22px;font:13px Arial,sans-serif;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="topline"><span class="brand">COSMIC EXPRESS</span><span class="tag">HÀNH TRÌNH VỀ NHÀ</span></div>
+<div id="hud"><div id="phase">KHỞI HÀNH</div><div class="track"><i id="progress"></i></div><div id="pct">01 / 05</div></div>
+<div id="cap"></div><div id="flash"></div><div id="error"></div>
+<div id="bank"><button id="bankx" type="button">✕ Quay lại</button><iframe title="Thẻ tiết kiệm"></iframe></div>
+<div id="ask">Về đến nhà rồi! Bạn có muốn vào nhà không?<div><button id="yes" class="y" type="button">Có</button><button id="no" type="button">Không</button></div></div>
+<button id="btn" type="button">↻ Phát lại</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>
+if(!window.THREE){const e=document.getElementById('error');e.style.display='flex';e.textContent='Không tải được thư viện 3D. Hãy bật Internet rồi tải lại trang.';throw new Error('Three.js failed to load');}
+const R=THREE,cap=document.getElementById('cap'),flash=document.getElementById('flash');
+const phaseEl=document.getElementById('phase'),progressEl=document.getElementById('progress'),pctEl=document.getElementById('pct');
+const ren=new R.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
+ren.outputEncoding=R.sRGBEncoding;ren.toneMapping=R.ACESFilmicToneMapping;ren.toneMappingExposure=.95;
+ren.setPixelRatio(Math.min(devicePixelRatio||1,1.25));ren.setSize(innerWidth,innerHeight);
+document.body.prepend(ren.domElement);
+const cam=new R.PerspectiveCamera(62,innerWidth/innerHeight,.3,30000);
+addEventListener('resize',()=>{ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
+const space=new R.Scene(),ground=new R.Scene();
+// studio-style environment for realistic reflections on the train
+const envS=new R.Scene();{const c=document.createElement('canvas');c.width=4;c.height=256;const x=c.getContext('2d'),gr=x.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#7da2e8');gr.addColorStop(.5,'#1d2c4f');gr.addColorStop(1,'#07090f');x.fillStyle=gr;x.fillRect(0,0,4,256);envS.add(new R.Mesh(new R.SphereGeometry(60,32,16),new R.MeshBasicMaterial({map:new R.CanvasTexture(c),side:R.BackSide})));
+ for(const [px,py,pz,w,h,col] of [[30,40,-20,40,14,[7,6.4,5.6]],[-40,20,10,10,40,[2.2,3.4,5]],[0,-10,45,50,6,[1.4,1.8,2.6]],[0,55,0,40,40,[3,3,3.4]]]){const m=new R.Mesh(new R.PlaneGeometry(w,h),new R.MeshBasicMaterial({color:new R.Color(col[0],col[1],col[2]),side:R.DoubleSide}));m.position.set(px,py,pz);m.lookAt(0,0,0);envS.add(m)}}
+const envT=new R.PMREMGenerator(ren).fromScene(envS,.02).texture;
+const g3=()=>Math.random()+Math.random()+Math.random()-1.5;
+const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+const seg=(t,a,b)=>ease((t-a)/(b-a));
+
+// sprite texture
+function dotTex(){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');
+ const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.3,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');
+ x.fillStyle=g;x.fillRect(0,0,64,64);return new R.CanvasTexture(c)}
+const dot=dotTex();
+
+// ---------- SPACE ----------
+space.add(new R.AmbientLight(0x8a98c8,.5));
+const dirL=new R.DirectionalLight(0xfff1d8,1.5);dirL.position.set(1,.25,-.3);space.add(dirL);
+const SN=6000,sp=new Float32Array(SN*3),scl=new Float32Array(SN*3);
+for(let i=0;i<SN;i++){const v=new R.Vector3(g3(),g3(),g3()).normalize().multiplyScalar(12000),k=Math.random(),c=k<.15?[1,.75,.55]:k<.35?[.7,.8,1]:[1,1,1],b=.35+Math.random()*.65;sp.set([v.x,v.y,v.z],i*3);scl.set([c[0]*b,c[1]*b,c[2]*b],i*3)}
+const sg=new R.BufferGeometry();sg.setAttribute('position',new R.BufferAttribute(sp,3));sg.setAttribute('color',new R.BufferAttribute(scl,3));
+const stars=new R.Points(sg,new R.PointsMaterial({size:2.6,sizeAttenuation:false,map:dot,vertexColors:true,transparent:true,depthWrite:false,blending:R.AdditiveBlending}));space.add(stars);
+function neb(c,x,y,z,s,o){const m=new R.Sprite(new R.SpriteMaterial({map:dot,color:c,transparent:true,opacity:o,blending:R.AdditiveBlending,depthWrite:false}));m.position.set(x,y,z);m.scale.set(s,s*.7,1);space.add(m)}
+neb(0x6a2fa0,-500,200,-300,900,.2);neb(0x1f7aa8,450,-250,-1250,1000,.18);neb(0xa02f6a,-650,-200,-2000,1100,.14);neb(0x2f4fa0,520,300,-2900,1000,.16);
+// galaxy
+const GN=48000,gp=new Float32Array(GN*3),gc=new Float32Array(GN*3),RAD=500;
+for(let i=0;i<GN;i++){
+ const bulge=i%6===0,arm=i%3;
+ const r=bulge?Math.abs(g3())*90:Math.pow(Math.random(),.75)*RAD;
+ const a=arm*Math.PI*2/3+r*.0135+g3()*(bulge?6:.5*(1+r/RAD));
+ const y=g3()*(bulge?50:12*(1-r/RAD*.6));
+ gp.set([Math.cos(a)*r,y,Math.sin(a)*r],i*3);
+ const k=Math.min(r/RAD,1),pink=Math.random()<.04,col=pink?[1,.45,.65]:[1-k*.5,.85-k*.2,.55+k*.45],b=.55+Math.random()*.45;
+ gc.set([col[0]*b,col[1]*b,col[2]*b],i*3);
+}
+const gGeo=new R.BufferGeometry();gGeo.setAttribute('position',new R.BufferAttribute(gp,3));gGeo.setAttribute('color',new R.BufferAttribute(gc,3));
+const gal=new R.Points(gGeo,new R.PointsMaterial({size:3,map:dot,vertexColors:true,transparent:true,blending:R.AdditiveBlending,depthWrite:false}));
+const galG=new R.Group();galG.add(gal);
+const core=new R.Sprite(new R.SpriteMaterial({map:dot,color:0xffd9a0,blending:R.AdditiveBlending,transparent:true,opacity:.8,depthWrite:false}));core.scale.set(340,340,1);galG.add(core);
+galG.position.set(0,-40,-600);galG.rotation.set(.38,0,.18);space.add(galG);
+// procedural planets
+const sunPos=new R.Vector3(340,20,-2380),U={sp:{value:sunPos},time:{value:0}},spin=[];
+const PV='varying vec3 vN,vP,vW;void main(){vP=normalize(position);vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
+const PF=`precision highp float;
+uniform vec3 c1,c2,c3,c4,atm,sp;uniform float type,time,fr;varying vec3 vN,vP,vW;
+float h(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+ return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+1.7;a*=.5;}return s;}
+void main(){
+ vec3 N=normalize(vN),L=normalize(sp-vW),V=normalize(cameraPosition-vW),col;float em=0.;
+ if(type<.5){float f=fbm(vP*4.);col=mix(c1,c2,smoothstep(.3,.7,f));col=mix(col,c3,smoothstep(.55,.8,fbm(vP*9.))*.5);}
+ else if(type<1.5){float w=fbm(vP*vec3(2.,6.,2.)*1.2+time*.01)*1.2,b=sin((vP.y+w*.35)*fr)*.5+.5;col=mix(c1,c2,b);col=mix(col,c3,smoothstep(.55,.9,fbm(vP*vec3(3.,10.,3.)+3.)));}
+ else if(type<2.5){float f=fbm(vP*2.4+4.),land=smoothstep(.5,.54,f);vec3 oc=mix(c1,c2,smoothstep(.2,.5,f)),ln=mix(c3,c4,smoothstep(.5,.75,fbm(vP*6.)));
+  col=mix(oc,ln,land);col=mix(col,vec3(.95),smoothstep(.82,.92,abs(vP.y)+fbm(vP*5.)*.1));
+  col=mix(col,vec3(1.),smoothstep(.5,.75,fbm(vP*vec3(3.,5.,3.)+time*.02+9.))*.85);}
+ else{float f=fbm(vP*5.+time*.08),g=fbm(vP*12.-time*.1);col=mix(c1,c2,f)+c3*pow(g,3.)*2.;em=1.;col*=1.+pow(1.-max(dot(N,V),0.),2.)*.5;}
+ float d=max(dot(N,L),0.),lit=em>.5?1.:d*1.15+.04;
+ vec3 o=col*lit;
+ if(em<.5)o+=atm*pow(1.-max(dot(N,V),0.),3.)*(.25+d*1.2);
+ gl_FragColor=vec4(o*(em>.5?2.2:1.),1.);}`;
+function planet(r,type,cols,x,y,z,o){o=o||{};
+ const C=i=>({value:new R.Color(cols[i]||0)});
+ const m=new R.Mesh(new R.SphereGeometry(r,64,48),new R.ShaderMaterial({uniforms:{sp:U.sp,time:U.time,type:{value:type},fr:{value:o.fr||20},atm:{value:new R.Color(o.atm||0)},c1:C(0),c2:C(1),c3:C(2),c4:C(3)},vertexShader:PV,fragmentShader:PF}));
+ m.rotation.order='ZYX';m.rotation.z=o.tilt||0;m.position.set(x,y,z);space.add(m);spin.push(m);return m}
+planet(45,1,[0x1d3d9c,0x3d6fe0,0x8fb8ff],-95,5,-1300,{fr:14,atm:0x4a7cff});
+planet(42,1,[0x78c6cc,0x9fe0e0,0xd5f5f5],100,-10,-1520,{fr:8,atm:0x8ff0f0,tilt:1.4});
+const sat=planet(80,1,[0xc9a56a,0xe8d4a0,0x9a7a48],-235,10,-1760,{fr:26,atm:0xe8c88a,tilt:.45});
+const rg=new R.Group();rg.position.copy(sat.position);rg.rotation.z=.45;
+const ring=new R.Mesh(new R.RingGeometry(108,168,128),new R.ShaderMaterial({transparent:true,side:R.DoubleSide,depthWrite:false,vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 vP;void main(){float r=(length(vP.xy)-108.)/60.,a=sin(r*70.)*.5+.5,b=sin(r*27.+2.)*.5+.5,s=a*.5+b*.5;float al=(.3+.7*s)*smoothstep(0.,.04,r)*(1.-smoothstep(.94,1.,r))*smoothstep(0.,.02,abs(r-.62)-.03);gl_FragColor=vec4(mix(vec3(.55,.45,.3),vec3(.95,.85,.65),s),al*.9);}'}));
+ring.rotation.x=-Math.PI/2;rg.add(ring);space.add(rg);
+planet(110,1,[0xc98f5a,0xefe0c4,0x9a5a38],175,-10,-2000,{fr:30,atm:0xe0b080});
+const sunM=planet(220,3,[0xff8a1f,0xffd060,0xff4a10],sunPos.x,sunPos.y,sunPos.z);
+for(const [sc,o] of [[1100,.7],[1900,.3]]){const g=new R.Sprite(new R.SpriteMaterial({map:dot,color:0xffa040,blending:R.AdditiveBlending,transparent:true,opacity:o,depthWrite:false}));g.position.copy(sunPos);g.scale.set(sc,sc,1);space.add(g)}
+planet(30,0,[0x8a3a22,0xc9703c,0x5a2a1a],-75,0,-2640,{atm:0xc97a4a});
+planet(42,1,[0xd9b46a,0xf0d9a0,0xb88a48],85,10,-2850,{fr:6,atm:0xffd890});
+const earthP=planet(90,2,[0x0b2f78,0x1f6fc4,0x2e7a3c,0x9a8a52],0,-15,-3150,{atm:0x58b0ff});
+const atm=new R.Mesh(new R.SphereGeometry(100,48,32),new R.MeshBasicMaterial({color:0x58b0ff,transparent:true,opacity:.28,side:R.BackSide,blending:R.AdditiveBlending,depthWrite:false}));atm.position.copy(earthP.position);space.add(atm);
+planet(24,0,[0x6e6e72,0xb4b0aa,0x4a4a4e],140,35,-3040);
+// asteroids
+const AN=260,ast=new R.InstancedMesh(new R.IcosahedronGeometry(1,0),new R.MeshStandardMaterial({color:0x8a8178,flatShading:true,roughness:1}),AN),ao=new R.Object3D();
+for(let i=0;i<AN;i++){const a=Math.random()*6.283,rho=48+Math.random()*130;ao.position.set(Math.cos(a)*rho,Math.sin(a)*rho*.5,-2160-Math.random()*400);ao.rotation.set(Math.random()*6,Math.random()*6,0);ao.scale.setScalar(1+Math.random()*4);ao.updateMatrix();ast.setMatrixAt(i,ao.matrix)}
+space.add(ast);
+// speed dust
+const DN=500,dp=new Float32Array(DN*3),db=new Float32Array(DN);
+for(let i=0;i<DN;i++){dp[i*3]=(Math.random()-.5)*140;dp[i*3+1]=(Math.random()-.5)*90;db[i]=Math.random()*200}
+const dGeo=new R.BufferGeometry();dGeo.setAttribute('position',new R.BufferAttribute(dp,3));
+const dust=new R.Points(dGeo,new R.PointsMaterial({size:1.6,map:dot,color:0xbcd0ff,transparent:true,opacity:.8,blending:R.AdditiveBlending,depthWrite:false}));dust.frustumCulled=false;space.add(dust);
+
+// ---------- TRAIN: premium streamlined interstellar express ----------
+const train=new R.Group();
+const cream=new R.MeshPhysicalMaterial({color:0xe9dcc0,metalness:.15,roughness:.3,clearcoat:.5,clearcoatRoughness:.15});
+const paint=new R.MeshPhysicalMaterial({color:0x0c6f7c,metalness:.65,roughness:.22,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1.2});
+const lower=new R.MeshPhysicalMaterial({color:0x1b2c4d,metalness:.7,roughness:.3,clearcoat:.6,clearcoatRoughness:.15});
+const darkSteel=new R.MeshStandardMaterial({color:0x39435a,metalness:.9,roughness:.32});
+const gold=new R.MeshStandardMaterial({color:0xd18a4a,metalness:1,roughness:.22});
+const glass=new R.MeshPhysicalMaterial({color:0x9fe3ff,metalness:.2,roughness:.08,transparent:true,opacity:.72,emissive:0x12485f,emissiveIntensity:.7});
+const glow=new R.MeshStandardMaterial({color:0x9ff3ff,emissive:0x35d9ff,emissiveIntensity:1.8,metalness:.1,roughness:.18});
+const plant=new R.MeshStandardMaterial({color:0x2fbf6a,emissive:0x0f6a35,emissiveIntensity:.6,roughness:.6});
+const rubber=new R.MeshStandardMaterial({color:0x080d17,metalness:.35,roughness:.62});
+for(const m of [cream,paint,lower,gold,darkSteel,glass])m.envMap=envT;
+function part(geo,mat,x,y,z,parent=train,rx=0,ry=0,rz=0){const m=new R.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);parent.add(m);return m}
+function block(w,h,d,mat,x,y,z,parent=train){return part(new R.BoxGeometry(w,h,d),mat,x,y,z,parent)}
+function tube(rad,len,mat,x,y,z,parent=train){return part(new R.CylinderGeometry(rad,rad,len,32),mat,x,y,z,parent,Math.PI/2)}
+function wheel(x,z,parent=train){const w=part(new R.CylinderGeometry(.62,.62,.34,24),rubber,x,.62,z,parent,0,0,Math.PI/2);const hub=part(new R.CylinderGeometry(.25,.25,.37,20),gold,x,.62,z,parent,0,0,Math.PI/2);return w}
+// ---- NEW: retro-futurist "Aurora Express": steam-style locomotive with ion stack + 4 themed cars
+function dw(x,z,r){const a=[[r,.32,darkSteel],[r*.7,.36,gold],[r*.25,.42,cream]];for(const [q,h,m] of a)part(new R.CylinderGeometry(q,q,h,32),m,x,r,z,train,0,0,Math.PI/2)}
+block(2.9,.5,11.5,lower,0,.95,-.6);
+tube(1.3,7,paint,0,2.35,-2.1);
+for(const z of [-5,-3.6,-.9,.5]) tube(1.34,.16,gold,0,2.35,z);
+tube(1.36,.5,cream,0,2.35,-2.1);
+part(new R.ConeGeometry(1.3,2.4,40),paint,0,2.35,-6.8,train,-Math.PI/2);
+part(new R.TorusGeometry(.83,.05,10,48),glow,0,2.35,-6.6);part(new R.TorusGeometry(1.1,.05,10,48),glow,0,2.35,-6.0);
+part(new R.SphereGeometry(.28,20,16),glow,0,2.35,-7.9);part(new R.TorusGeometry(.38,.07,12,32),gold,0,2.35,-7.85);
+const bezel=null;
+const lampGlow=new R.PointLight(0x9ff3ff,3.2,110);lampGlow.position.set(0,2.35,-8.4);train.add(lampGlow);
+part(new R.CylinderGeometry(.34,.22,1.3,24),gold,0,3.95,-3.9);part(new R.CylinderGeometry(.5,.34,.4,24),gold,0,4.75,-3.9);
+part(new R.TorusGeometry(.42,.06,10,32),glow,0,4.98,-3.9,train,Math.PI/2);
+part(new R.SphereGeometry(.7,24,16),gold,0,3.65,-1.2).scale.set(1,.8,1);
+block(2.8,2.5,3.2,cream,0,2.35,3.0);block(3.5,.2,3.8,paint,0,3.7,3.1);block(3.54,.06,3.84,gold,0,3.58,3.1);
+block(2.2,.8,.05,glass,0,2.8,1.38);
+for(const s of [-1,1]){
+  block(.05,.9,1.8,glass,s*1.41,2.6,3.0);
+  part(new R.BoxGeometry(.08,1.6,3.2),paint,s*1.75,3.2,3.0,train,0,0,s*.5);
+  block(.1,.14,4,gold,s*1.78,.95,-1.6);
+  for(const z of [-3.6,-1.6,.4]) dw(s*1.55,z,.95);
+  for(const z of [-5.4,-4.4]) dw(s*1.55,z,.5);
+  for(const z of [6.2,8.2]) dw(s*1.55,z,.62);
+}
+block(3.1,1.4,4.2,lower,0,1.75,7.2);block(3.2,.12,3.8,gold,0,3.5,7.2);
+for(const x of [-.75,0,.75]) part(new R.CylinderGeometry(.42,.42,3.6,20),glow,x,2.75,7.2,train,Math.PI/2);
+block(2.3,1.6,.6,lower,0,2.0,9.55);
+const beacon=part(new R.SphereGeometry(.16,16,12),glow,0,4.0,3.1);const beaconLight=new R.PointLight(0x9ff3ff,.5,20);beaconLight.position.copy(beacon.position);train.add(beaconLight);
+const coachZ=[13.6,22.2,30.8,39.4];
+coachZ.forEach((z,i)=>{
+  block(3.0,.45,7.8,lower,0,.95,z);block(2.9,2.0,7.6,cream,0,2.15,z);block(2.94,.55,7.64,paint,0,1.55,z);block(2.96,.07,7.66,gold,0,1.86,z);
+  tube(1.45,7.6,paint,0,3.15,z).scale.set(1,1,.42);
+  for(const s of [-1,1]){
+    if(i===1)block(.05,.9,6.2,glass,s*1.46,2.35,z);
+    else for(let w=0;w<5;w++){const zz=z-3+w*1.5;part(new R.CylinderGeometry(.34,.34,.06,20),glass,s*1.46,2.35,zz,train,0,0,Math.PI/2);part(new R.TorusGeometry(.36,.05,8,24),gold,s*1.47,2.35,zz,train,0,Math.PI/2,0)}
+    for(const wz of [z-2.6,z+2.6]){wheel(s*1.55,wz);wheel(s*1.55,wz+1.0)}
+    block(.05,.08,7.2,glow,s*1.48,1.2,z);
+  }
+  if(i===0)for(let k=0;k<3;k++)part(new R.SphereGeometry(.14,10,8),glow,0,3.78,z-2+k*2);
+  if(i===1)part(new R.SphereGeometry(1.25,32,20),glass,0,3.4,z).scale.set(1,.7,2.2);
+  if(i===2){block(2.4,.9,5.6,glass,0,3.6,z);for(let k=0;k<5;k++)part(new R.SphereGeometry(.38,12,10),plant,k%2?.5:-.5,3.35,z-2.2+k*1.1)}
+  if(i===3){part(new R.SphereGeometry(.28,16,12),glow,0,2.4,z+3.95);block(.1,1.6,2.8,paint,0,3.9,z+2.6);block(2,.8,.05,glass,0,2.4,z+3.82)}
+  for(const e of [-1,1])part(new R.CylinderGeometry(.3,.3,.9,16),darkSteel,0,.95,z+e*4.2,train,Math.PI/2);
+  if(i<3)block(2.3,1.8,1.0,lower,0,2.1,z+4.3);
+  
+});
+const tl=new R.PointLight(0xfff2dc,1.2,90);tl.position.set(0,6,-6);train.add(tl);
+// sparkle trail
+const TN=320,tp=new Float32Array(TN*3),tc=new Float32Array(TN*3),tv=new Float32Array(TN*3),tlife=new Float32Array(TN);
+const tGeo=new R.BufferGeometry();tGeo.setAttribute('position',new R.BufferAttribute(tp,3));tGeo.setAttribute('color',new R.BufferAttribute(tc,3));
+const trail=new R.Points(tGeo,new R.PointsMaterial({size:2.4,map:dot,vertexColors:true,transparent:true,blending:R.AdditiveBlending,depthWrite:false}));
+trail.frustumCulled=false;let ti=0;
+function emit(dt){const v=new R.Vector3(0,4.4,-3.6);train.localToWorld(v);
+ for(let n=0;n<3;n++){ti=(ti+1)%TN;tp.set([v.x+g3()*.6,v.y+g3()*.6,v.z+g3()*.6],ti*3);tv.set([g3()*3,g3()*3+1,g3()*3+8],ti*3);tlife[ti]=1}
+ for(let i=0;i<TN;i++){tlife[i]=Math.max(0,tlife[i]-dt*.5);const l=tlife[i];
+  tp[i*3]+=tv[i*3]*dt;tp[i*3+1]+=tv[i*3+1]*dt;tp[i*3+2]+=tv[i*3+2]*dt;
+  tc.set([l*1,l*(.55+.4*l),l*(.2+.6*l*l)],i*3)}
+ tGeo.attributes.position.needsUpdate=tGeo.attributes.color.needsUpdate=true}
+
+// ---------- GROUND ----------
+ground.fog=new R.Fog(0xd2ebff,150,900);
+const dome=new R.Mesh(new R.SphereGeometry(1500,24,16),new R.ShaderMaterial({side:R.BackSide,depthWrite:false,vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;void main(){float h=clamp(normalize(p).y,0.,1.);gl_FragColor=vec4(mix(vec3(.82,.92,1.),vec3(.2,.5,.9),pow(h,.6)),1.);}'}));ground.add(dome);
+for(let i=0;i<18;i++){const a=i/18*Math.PI*2,h=new R.Mesh(new R.SphereGeometry(1,16,10),new R.MeshStandardMaterial({color:0x2f6b3f,roughness:1}));h.scale.set(90+Math.random()*80,30+Math.random()*50,90+Math.random()*80);h.position.set(Math.cos(a)*750,0,Math.sin(a)*750);ground.add(h)}
+ground.add(new R.HemisphereLight(0xffffff,0x3a6a3a,.5));
+const dl=new R.DirectionalLight(0xfff2d0,.75);dl.position.set(60,110,70);ground.add(dl);
+const grassCanvas=document.createElement('canvas');grassCanvas.width=grassCanvas.height=256;const gx=grassCanvas.getContext('2d');gx.fillStyle='#477d43';gx.fillRect(0,0,256,256);for(let i=0;i<3200;i++){gx.fillStyle=['#315f35','#5b9148','#6d9d55','#3a713d'][i%4];gx.globalAlpha=.18+Math.random()*.32;gx.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*3,1+Math.random()*2)}gx.globalAlpha=1;const grassTex=new R.CanvasTexture(grassCanvas);grassTex.wrapS=grassTex.wrapT=R.RepeatWrapping;grassTex.repeat.set(28,28);const gr=new R.Mesh(new R.PlaneGeometry(3000,3000),new R.MeshStandardMaterial({map:grassTex,color:0xffffff,roughness:1}));gr.rotation.x=-Math.PI/2;ground.add(gr);
+const bed=new R.Mesh(new R.BoxGeometry(5,.1,700),new R.MeshStandardMaterial({color:0x6b645c}));bed.position.set(0,.05,0);ground.add(bed);
+for(const s of[-1,1]){const r=new R.Mesh(new R.BoxGeometry(.2,.2,700),new R.MeshStandardMaterial({color:0x9aa3bd,metalness:.7,roughness:.3}));r.position.set(s*1.55,.2,0);ground.add(r)}
+const sl=new R.InstancedMesh(new R.BoxGeometry(4,.2,.5),new R.MeshStandardMaterial({color:0x4a3626}),300),od=new R.Object3D();
+for(let i=0;i<300;i++){od.position.set(0,.12,-340+i*2.3);od.updateMatrix();sl.setMatrixAt(i,od.matrix)}ground.add(sl);
+// house
+const brass=new R.MeshStandardMaterial({color:0xd9b25f,metalness:.6,roughness:.35});
+function box(w,h,d,color,x,y,z,parent,em){const m=new R.Mesh(new R.BoxGeometry(w,h,d),new R.MeshStandardMaterial({color:color,roughness:.7,emissive:em||0x000000,emissiveIntensity:em?1:0}));m.position.set(x,y,z);parent.add(m);return m}
+const house=new R.Group();
+const hb=new R.Mesh(new R.BoxGeometry(12,8,10),new R.MeshStandardMaterial({color:0xf0e0bc,roughness:.9}));hb.position.y=4;house.add(hb);
+const roof=new R.Mesh(new R.ConeGeometry(9.6,5.5,4),new R.MeshStandardMaterial({color:0xb4553d,roughness:.8}));roof.rotation.y=Math.PI/4;roof.scale.z=.84;roof.position.y=10.7;house.add(roof);
+box(.3,5,2.4,0x5b3b2a,-6.05,2.5,0,house);
+for(const z of[-3,3])box(.3,2.2,2.2,0xffd070,-6.05,5,z,house,0xffb040);
+box(1.4,3.4,1.4,0x8a8f98,3,11,2,house);
+// welcoming home details: framed windows, porch, door handle and warm lights
+const houseTrim=new R.MeshStandardMaterial({color:0x6a4934,roughness:.7});
+const windowGlass=new R.MeshStandardMaterial({color:0xffd58a,emissive:0xffa82d,emissiveIntensity:1.15,roughness:.2});
+for(const z of [-3,3]){
+  const win=new R.Mesh(new R.BoxGeometry(.22,2.5,2.5),houseTrim);win.position.set(-6.12,5,z);house.add(win);
+  const pane=new R.Mesh(new R.BoxGeometry(.12,2.08,2.08),windowGlass);pane.position.set(-6.25,5,z);house.add(pane);
+  const cross=new R.Mesh(new R.BoxGeometry(.14,2.15,.12),houseTrim);cross.position.set(-6.34,5,z);house.add(cross);
+}
+const door=new R.Mesh(new R.BoxGeometry(.18,3.5,1.7),new R.MeshStandardMaterial({color:0x68412b,roughness:.55}));door.position.set(-6.18,1.85,0);house.add(door);
+const knob=new R.Mesh(new R.SphereGeometry(.12,12,8),brass);knob.position.set(-6.32,1.8,.55);house.add(knob);
+const porch=new R.Mesh(new R.BoxGeometry(3.8,.35,5),new R.MeshStandardMaterial({color:0xb8a18a,roughness:.8}));porch.position.set(-7.8,.15,0);house.add(porch);
+for(const z of [-2.1,2.1]){const post=new R.Mesh(new R.CylinderGeometry(.13,.16,3.4,12),new R.MeshStandardMaterial({color:0xf2e5ca}));post.position.set(-9.2,1.8,z);house.add(post)}
+const porchRoof=new R.Mesh(new R.BoxGeometry(4.5,.25,5.2),new R.MeshStandardMaterial({color:0x8b3e31,roughness:.7}));porchRoof.position.set(-8.1,3.55,0);house.add(porchRoof);
+const chimneySmokeMat=new R.MeshBasicMaterial({color:0xdde8f5,transparent:true,opacity:.18});
+for(let i=0;i<5;i++){const puff=new R.Mesh(new R.SphereGeometry(.35+i*.08,10,8),chimneySmokeMat);puff.position.set(3,13+i*.65,2);house.add(puff)}
+const porchLight=new R.PointLight(0xffc36c,1.8,32);porchLight.position.set(-9,3,0);house.add(porchLight);
+
+house.position.set(18,0,-40);ground.add(house);
+for(let i=0;i<46;i++){const x=(Math.random()<.5?-1:1)*(18+Math.random()*190),z=-240+Math.random()*480;if(Math.abs(x-18)<14&&Math.abs(z+40)<14)continue;
+ const t=new R.Group(),s=.8+Math.random()*1.2;
+ const tr=new R.Mesh(new R.CylinderGeometry(.4,.55,3,8),new R.MeshStandardMaterial({color:0x5b3b2a}));tr.position.y=1.5;t.add(tr);
+ for(let k=0;k<3;k++){const c=new R.Mesh(new R.ConeGeometry(3.2-k*.8,4,9),new R.MeshStandardMaterial({color:0x1f6a35,roughness:1}));c.position.y=4+k*2.2;t.add(c)}
+ t.scale.setScalar(s);t.position.set(x,0,z);ground.add(t)}
+const cm=new R.MeshBasicMaterial({color:0xd5dde8,transparent:true,opacity:.8});
+for(let i=0;i<16;i++){const c=new R.Group();for(let k=0;k<4;k++){const b=new R.Mesh(new R.SphereGeometry(10+Math.random()*8,12,10),cm);b.position.set(k*12-18,Math.random()*4,Math.random()*6);b.scale.y=.6;c.add(b)}
+ c.position.set((Math.random()-.5)*700,140+Math.random()*60,-500+Math.random()*600);ground.add(c)}
+
+// ---------- TIMELINE ----------
+const caps=['Đoàn tàu rời khỏi những vì sao…','Xuyên qua dải Ngân Hà','Lướt giữa những thế giới xa xôi','Trái Đất đang ở phía trước','Đã về đến mái nhà thân yêu'];
+const phases=['KHỞI HÀNH','DẢI NGÂN HÀ','CÁC HÀNH TINH','TRÁI ĐẤT','VỀ NHÀ'];
+let comp=null,rp,bloom;
+if(R.EffectComposer&&R.UnrealBloomPass){comp=new R.EffectComposer(ren);rp=new R.RenderPass(space,cam);comp.addPass(rp);bloom=new R.UnrealBloomPass(new R.Vector2(innerWidth,innerHeight),.6,.55,.85);comp.addPass(bloom)}
+addEventListener('resize',()=>comp&&comp.setSize(innerWidth,innerHeight));
+let t0=performance.now(),prev=t0,lastIdx=-1,inGround=false,snap=true;
+document.getElementById('btn').onclick=()=>{t0=performance.now();lastIdx=-1;inGround=false;snap=true;answered=false;bankEl.style.display='none';askEl.style.display='none';door.position.z=0;porchLight.intensity=1.8;progressEl.style.width='0%';space.add(train);space.add(trail);trail.visible=true};
+space.add(train);space.add(trail);
+const tmp=new R.Vector3(),look=new R.Vector3();
+// glowing energy rails under the train in space
+const RL=3400,rm=new R.MeshBasicMaterial({color:0x8fe6ff});
+for(const s of[-1,1]){const r=new R.Mesh(new R.BoxGeometry(.16,.16,RL),rm);r.position.set(s*1.55,-.08,300-RL/2);space.add(r);
+ const gl=new R.Mesh(new R.BoxGeometry(.9,.05,RL),new R.MeshBasicMaterial({color:0x2a6bff,transparent:true,opacity:.35,blending:R.AdditiveBlending,depthWrite:false}));gl.position.set(s*1.55,-.2,300-RL/2);space.add(gl)}
+const slm=new R.InstancedMesh(new R.BoxGeometry(4.4,.12,.45),new R.MeshBasicMaterial({color:0x3f8cff}),850),od2=new R.Object3D();
+for(let i=0;i<850;i++){od2.position.set(0,-.2,300-i*4);od2.updateMatrix();slm.setMatrixAt(i,od2.matrix)}space.add(slm);
+const BANK="<!DOCTYPE html>\n<html lang=\"vi\">\n<head>\n<meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no\">\n<meta name=\"theme-color\" content=\"#061a42\"><title>G\u00f3p ti\u1ec1n m\u1ed7i ng\u00e0y - M\u1ee5c ti\u00eau linh ho\u1ea1t<\/title>\n<style>\n:root{--gold:#ffd978;--blue:#52c9ff;--deep:#061432;--green:#4cff9a}*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:radial-gradient(ellipse at 50% 0%,#174b91 0,#0a2454 38%,#030b20 100%);overflow-x:hidden}.stars{position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(#fff 1px,transparent 1.5px),radial-gradient(#7edcff 1px,transparent 1.5px);background-size:79px 79px,131px 131px;background-position:0 0,40px 25px;opacity:.35}.wrap{position:relative;width:min(100%,520px);margin:auto;padding:24px 17px 35px}.heading{text-align:center;margin:6px 0 20px}.eyebrow{font-size:11px;letter-spacing:4px;color:#8bdcff;text-transform:uppercase}.heading h1{font-size:clamp(27px,7vw,39px);line-height:1.08;margin:8px 0;color:#ffe7a4;text-shadow:0 3px 0 #9c5700,0 0 22px #ffbd4b;font-weight:900}.heading p{margin:8px 0;color:#c5e8ff;font-size:14px}.card{position:relative;padding:20px;border:1px solid #78dfff;border-radius:23px;background:linear-gradient(135deg,#164b91,#09275b 55%,#06183c);box-shadow:0 12px 0 #03102b,0 18px 35px #0009,inset 0 1px 14px #9deaff66;transform:perspective(900px) rotateX(2deg);overflow:hidden}.card:before{content:\"\";position:absolute;width:260px;height:260px;right:-110px;top:-150px;border-radius:50%;background:#56caff33;filter:blur(8px)}.cardtop{display:flex;justify-content:space-between;align-items:center;gap:12px}.bank{font-size:12px;letter-spacing:2px;color:#d9efff}.chip{width:43px;height:32px;border-radius:7px;background:linear-gradient(135deg,#fff1ad,#d69b36);box-shadow:inset 0 0 0 1px #fff8;position:relative}.chip:after{content:\"\";position:absolute;inset:0;background:linear-gradient(90deg,transparent 48%,#9b6b27 49%,transparent 52%),linear-gradient(transparent 48%,#9b6b27 49%,transparent 52%)}.cardmiddle{display:flex;align-items:center;justify-content:space-between;margin:17px 0 10px}.pig{font-size:65px;filter:drop-shadow(0 7px 5px #0008)}.dream{font-size:13px;color:#c9e8ff;text-align:right}.dream b{display:block;color:#ffe39a;font-size:19px;margin-bottom:4px}.number{font-size:18px;letter-spacing:3px;color:#fff0bd;text-shadow:0 2px 5px #000}.cardfoot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11px;color:#a8dfff;letter-spacing:1.5px}.goalbox{margin:18px 0 12px;padding:14px;border:1px solid #5ab9ef;border-radius:17px;background:linear-gradient(145deg,#102f65,#071a3d);box-shadow:0 6px 16px #0005}.goalbox label{display:block;color:#b9e5ff;font-size:12px;margin-bottom:8px;font-weight:700}.goalcontrols{display:flex;gap:8px;align-items:center}.goalcontrols select,.goalcontrols input{min-width:0;width:50%;border:1px solid #65caff;border-radius:11px;padding:11px 10px;color:#fff;background:#061b3d;font:700 14px system-ui;outline:none}.goalnote{font-size:11px;color:#8fbfe4;margin-top:8px}.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 12px}.stat{padding:14px 12px;border-radius:16px;background:linear-gradient(145deg,#102e62,#071b40);border:1px solid #398bcb;box-shadow:0 5px 13px #0005,inset 0 1px 8px #8bdfff22}.stat small{display:block;color:#a9d8f6;font-size:12px}.stat strong{display:block;margin-top:4px;font-size:clamp(19px,5vw,25px);font-weight:900}.saved{color:#5dff9b}.left{color:#ffdc76}.progressbox{padding:12px 14px;border-radius:15px;background:#04132f;border:1px solid #3475b0}.progresslabels{display:flex;justify-content:space-between;font-size:12px;color:#c5e8ff;margin-bottom:9px}.track{height:13px;border-radius:20px;background:#020916;overflow:hidden;box-shadow:inset 0 2px 5px #000}.bar{height:100%;width:0;background:linear-gradient(90deg,#00d878,#a7ff75);border-radius:20px;box-shadow:0 0 13px #39ff9c;transition:width .35s ease}.sectiontitle{display:flex;justify-content:space-between;align-items:center;margin:24px 2px 12px}.sectiontitle h2{font-size:17px;margin:0;color:#fff0bd}.sectiontitle span{font-size:11px;color:#9bdcff}.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}.tile{min-height:83px;border:1px solid #8ccaff;border-radius:15px;color:#17315c;background:linear-gradient(145deg,#f8fbff,#9db9e8 55%,#5f7eaf);box-shadow:0 5px 0 #304e7e,0 8px 12px #0007,inset 0 2px 5px #fff;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;font-weight:900;cursor:pointer;transition:transform .15s,filter .15s;padding:5px 1px;-webkit-tap-highlight-color:transparent}.tile:active{transform:translateY(4px);box-shadow:0 1px 0 #304e7e}.tile .symbol{font-size:24px;line-height:1}.tile .amount{font-size:clamp(10px,2.7vw,12px);white-space:nowrap}.tile.done{background:linear-gradient(145deg,#a8ffd1,#25d982 55%,#07884e);border-color:#b9ffda;color:#034b30;box-shadow:0 5px 0 #075c3a,0 0 18px #25ff9c88,inset 0 2px 5px #fff}.tile:disabled{cursor:default}.hint{text-align:center;color:#9bc8e8;font-size:12px;margin:13px 0 0}.success{display:none;margin:20px 0 4px;padding:20px 13px;text-align:center;border-radius:20px;border:1px solid #ffd66c;background:linear-gradient(145deg,#693a08,#30133d 60%,#092a5a);box-shadow:0 0 25px #ffc44b55,inset 0 0 18px #ffdf7544;animation:pop .5s ease}.success.show{display:block}.success .trophy{font-size:42px}.success h2{margin:5px 0;color:#ffe28c;font-size:23px;text-shadow:0 2px 8px #ff9e22}.success p{margin:5px 0;color:#fff0c4;font-size:13px}@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}.actions{display:flex;justify-content:center;margin-top:20px}.reset{border:1px solid #6ccfff;border-radius:30px;padding:11px 22px;color:#eaf8ff;font-weight:800;background:linear-gradient(145deg,#1765b9,#09316d);box-shadow:0 5px 0 #041a3d,0 8px 18px #0006;cursor:pointer}.foot{text-align:center;color:#6e9fc6;font-size:10px;margin-top:24px;letter-spacing:1px}.contribute{padding:16px;border:1px solid #58baf0;border-radius:18px;background:linear-gradient(145deg,#102f65,#071a3d);box-shadow:0 7px 18px #0006}.contribute label{display:block;color:#b9e5ff;font-size:12px;font-weight:800;margin-bottom:9px}.contribute-row{display:flex;align-items:center;gap:8px}.contribute-row input{width:100%;min-width:0;padding:14px;border:1px solid #70d4ff;border-radius:13px;background:#041631;color:#fff;font:800 22px system-ui;outline:none;box-shadow:inset 0 2px 8px #0008}.contribute-row input:focus{border-color:#ffe08b;box-shadow:0 0 0 3px #ffd97833}.contribute-row span{font-size:20px;font-weight:900;color:#ffe08b}.addmoney{width:100%;margin-top:12px;padding:14px;border:1px solid #a8ffcb;border-radius:13px;background:linear-gradient(135deg,#12bd70,#087b50);color:white;font-size:16px;font-weight:900;box-shadow:0 5px 0 #045b3a,0 8px 15px #0006}.addmoney:active{transform:translateY(3px);box-shadow:0 2px 0 #045b3a}.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:12px;max-height:230px;overflow-y:auto;padding:3px 4px 8px}.quick button{padding:10px 2px;border:1px solid #5eb9e9;border-radius:10px;background:linear-gradient(145deg,#123b70,#081e42);color:#d9f3ff;font-weight:800;font-size:11px}.quick button.selected{background:linear-gradient(145deg,#b8ffdc,#19c878);border-color:#d0ffe5;color:#03452d;box-shadow:0 0 12px #42ffa5aa}.@media(max-width:360px){.wrap{padding-inline:12px}.tiles{gap:7px}.tile{min-height:74px}.card{padding:16px}}\n<\/style><\/head>\n<body><div class=\"stars\"><\/div><main class=\"wrap\">\n<header class=\"heading\"><div class=\"eyebrow\">Little steps \u2022 Big dreams<\/div><h1>G\u00d3P TI\u1ec0N M\u1ed6I NG\u00c0Y<\/h1><p>Ti\u1ebft ki\u1ec7m t\u1eebng ch\u00fat \u2014 ch\u1ea1m t\u1edbi \u01b0\u1edbc m\u01a1 \u2728<\/p><\/header>\n<section class=\"card\" aria-label=\"Th\u1ebb ti\u1ebft ki\u1ec7m 3D\"><div class=\"cardtop\"><div class=\"bank\">\u2726 SAVINGS \u2022 MEMBER CARD<\/div><div class=\"chip\"><\/div><\/div><div class=\"cardmiddle\"><div class=\"pig\">\ud83d\udc37<\/div><div class=\"dream\"><b>\u01af\u1edaC M\u01a0 C\u1ee6A B\u1ea0N<\/b>M\u1ed7i ng\u00e0y m\u1ed9t ch\u00fat<br>R\u1ed3i s\u1ebd th\u00e0nh c\u00f4ng!<\/div><\/div><div class=\"number\">\u2022\u2022\u2022\u2022 &nbsp; \u2022\u2022\u2022\u2022 &nbsp; \u2022\u2022\u2022\u2022 &nbsp; 100K<\/div><div class=\"cardfoot\"><span>TH\u1eba TI\u1ebeT KI\u1ec6M<\/span><span>\u2665 YOUR FUTURE<\/span><\/div><\/section>\n<section class=\"goalbox\"><label for=\"goalPreset\">\ud83c\udfaf CH\u1eccN M\u1ee4C TI\u00caU TI\u1ebeT KI\u1ec6M<\/label><div class=\"goalcontrols\"><select id=\"goalPreset\"><option value=\"100000\">100,000\u0111<\/option><option value=\"150000\">150,000\u0111<\/option><option value=\"200000\">200,000\u0111<\/option><option value=\"250000\">250,000\u0111<\/option><option value=\"300000\">300,000\u0111<\/option><option value=\"350000\">350,000\u0111<\/option><option value=\"400000\">400,000\u0111<\/option><option value=\"450000\">450,000\u0111<\/option><option value=\"500000\">500,000\u0111<\/option><option value=\"550000\">550,000\u0111<\/option><option value=\"600000\">600,000\u0111<\/option><option value=\"650000\">650,000\u0111<\/option><option value=\"700000\">700,000\u0111<\/option><option value=\"750000\">750,000\u0111<\/option><option value=\"800000\">800,000\u0111<\/option><option value=\"850000\">850,000\u0111<\/option><option value=\"900000\">900,000\u0111<\/option><option value=\"950000\">950,000\u0111<\/option><option value=\"1000000\">1,000,000\u0111<\/option><option value=\"custom\">T\u1ef1 nh\u1eadp s\u1ed1 ti\u1ec1n<\/option><\/select><input id=\"customGoal\" type=\"number\" min=\"10000\" step=\"10000\" value=\"100000\" inputmode=\"numeric\" aria-label=\"Nh\u1eadp m\u1ee5c ti\u00eau b\u1eb1ng \u0111\u1ed3ng\" /><\/div><div class=\"goalnote\">Ch\u1ecdn m\u1ee5c ti\u00eau t\u1eeb 100.000\u0111 \u0111\u1ebfn 1.000.000\u0111 (m\u1ed7i n\u1ea5c 50.000\u0111), ho\u1eb7c t\u1ef1 nh\u1eadp.<\/div><\/section>\n<section class=\"summary\"><div class=\"stat\"><small>\ud83d\udcb0 \u0110\u00e3 g\u00f3p \u0111\u01b0\u1ee3c<\/small><strong class=\"saved\" id=\"saved\">0\u0111<\/strong><\/div><div class=\"stat\"><small>\ud83c\udfaf C\u00f2n c\u1ea7n g\u00f3p<\/small><strong class=\"left\" id=\"remaining\">100.000\u0111<\/strong><\/div><\/section>\n<section class=\"progressbox\"><div class=\"progresslabels\"><span>Ti\u1ebfn \u0111\u1ed9 m\u1ee5c ti\u00eau<\/span><b id=\"percent\">0%<\/b><\/div><div class=\"track\"><div class=\"bar\" id=\"bar\"><\/div><\/div><\/section>\n<div class=\"sectiontitle\"><h2>\ud83d\udcb5 B\u1ea1n mu\u1ed1n g\u00f3p bao nhi\u00eau?<\/h2><span>Nh\u1eadp s\u1ed1 ti\u1ec1n t\u00f9y \u00fd<\/span><\/div>\n<section class=\"contribute\">\n  <label for=\"contribution\">S\u1ed0 TI\u1ec0N MU\u1ed0N G\u00d3P (VN\u0110)<\/label>\n  <div class=\"contribute-row\"><input id=\"contribution\" type=\"number\" min=\"1\" step=\"1000\" inputmode=\"numeric\" pattern=\"[0-9]*\" placeholder=\"V\u00ed d\u1ee5: 20000\" aria-label=\"Nh\u1eadp s\u1ed1 ti\u1ec1n mu\u1ed1n g\u00f3p\" /><span>\u0111<\/span><\/div>\n  <button class=\"addmoney\" id=\"addMoney\" type=\"button\">\uff0b G\u00f3p s\u1ed1 ti\u1ec1n n\u00e0y<\/button>\n  <p class=\"hint\">Ch\u1ecdn m\u1ed9t m\u1ee9c ti\u1ec1n b\u00ean d\u01b0\u1edbi ho\u1eb7c nh\u1eadp s\u1ed1 t\u00f9y \u00fd, sau \u0111\u00f3 b\u1ea5m G\u00f3p ti\u1ec1n.<\/p>\n  <div class=\"goalnote\">Ho\u1eb7c ch\u1ecdn nhanh s\u1ed1 ti\u1ec1n mu\u1ed1n g\u00f3p (10.000\u0111 \u2013 1.000.000\u0111):<\/div><div class=\"quick\" id=\"quickAmounts\" aria-label=\"Ch\u1ecdn s\u1ed1 ti\u1ec1n g\u00f3p\"><\/div>\n<\/section>\n<section class=\"success\" id=\"success\"><div class=\"trophy\">\ud83c\udfc6\ud83c\udf89<\/div><h2>Ch\u00fac m\u1eebng b\u1ea1n l\u00e0m \u0111\u01b0\u1ee3c r\u1ed3i!<\/h2><p id=\"successText\">B\u1ea1n \u0111\u00e3 ho\u00e0n th\u00e0nh m\u1ee5c ti\u00eau.<br>T\u1ef1 h\u00e0o v\u1ec1 s\u1ef1 ki\u00ean tr\u00ec c\u1ee7a b\u1ea1n! \ud83d\udc9b<\/p><\/section>\n<div class=\"actions\"><button class=\"reset\" id=\"reset\">\u21bb L\u00e0m l\u1ea1i t\u1eeb \u0111\u1ea7u<\/button><\/div><footer class=\"foot\" id=\"foot\">YOUR SAVINGS JOURNEY \u00b7 100.000 VND<\/footer>\n<\/main>\n<script>\nconst KEY='saving_goal_flexible_v3';let goal=100000,savedAmount=0;\ntry{const old=JSON.parse(localStorage.getItem(KEY)||'null');if(old&&typeof old==='object'){goal=Math.max(1000,Number(old.goal)||100000);savedAmount=Math.max(0,Number(old.savedAmount)||0);}else if(old&&Array.isArray(old.completed)){savedAmount=old.completed.length*10000;}}catch(e){}\nconst preset=document.getElementById('goalPreset'),custom=document.getElementById('customGoal'),contribution=document.getElementById('contribution');let selectedContribution=0;\nconst quickBox=document.getElementById('quickAmounts');for(let v=10000;v<=1000000;v+=10000){const b=document.createElement('button');b.type='button';b.dataset.amount=v;b.textContent=(v/1000).toLocaleString('vi-VN')+'k';b.addEventListener('click',()=>{selectedContribution=v;contribution.value=v;quickBox.querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x===b));});quickBox.appendChild(b);}\nfunction money(n){return Math.round(n).toLocaleString('vi-VN')+'\u0111'}\nfunction save(){try{localStorage.setItem(KEY,JSON.stringify({goal,savedAmount}));}catch(e){}}\nfunction setGoal(value){goal=Math.max(1000,Math.round(Number(value)||100000));custom.value=goal;preset.value=goal>=100000&&goal<=1000000&&goal%50000===0?String(goal):'custom';save();render();}\nfunction render(){const remain=Math.max(0,goal-savedAmount),pct=Math.min(100,Math.round(savedAmount/goal*100));document.getElementById('saved').textContent=money(savedAmount);document.getElementById('remaining').textContent=money(remain);document.getElementById('percent').textContent=pct+'%';document.getElementById('bar').style.width=pct+'%';document.getElementById('success').classList.toggle('show',savedAmount>=goal);document.getElementById('successText').innerHTML=`B\u1ea1n \u0111\u00e3 g\u00f3p \u0111\u01b0\u1ee3c ${money(savedAmount)} v\u00e0 ho\u00e0n th\u00e0nh m\u1ee5c ti\u00eau ${money(goal)}.<br>T\u1ef1 h\u00e0o v\u1ec1 s\u1ef1 ki\u00ean tr\u00ec c\u1ee7a b\u1ea1n! \ud83d\udc9b`;document.getElementById('foot').textContent='YOUR SAVINGS JOURNEY \u00b7 '+money(goal).toUpperCase();document.querySelector('.number').textContent='\u2022\u2022\u2022\u2022  \u2022\u2022\u2022\u2022  \u2022\u2022\u2022\u2022  '+(Math.round(goal/1000)).toLocaleString('vi-VN')+'K';}\nfunction addMoney(amount){if(!Number.isFinite(amount)||amount<=0){contribution.placeholder='B\u1ea1n h\u00e3y nh\u1eadp s\u1ed1 ti\u1ec1n mu\u1ed1n g\u00f3p nh\u00e9!';contribution.focus();return;}savedAmount+=amount;save();render();contribution.value='';}\npreset.addEventListener('change',()=>{if(preset.value!=='custom')setGoal(Number(preset.value));else{custom.focus();custom.select();}});custom.addEventListener('change',()=>setGoal(custom.value));custom.addEventListener('keydown',e=>{if(e.key==='Enter'){setGoal(custom.value);custom.blur();}});\ndocument.getElementById('addMoney').addEventListener('click',()=>addMoney(Number(contribution.value)));contribution.addEventListener('input',()=>{selectedContribution=Number(contribution.value)||0;quickBox.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',Number(b.dataset.amount)===selectedContribution));});contribution.addEventListener('keydown',e=>{if(e.key==='Enter')addMoney(Number(contribution.value));});\nfunction rstConfirm(){const x=document.getElementById('reset');if(x.dataset.arm){delete x.dataset.arm;x.textContent=x.dataset.t;return true}x.dataset.t=x.textContent;x.dataset.arm=1;x.textContent='B\u1ea5m l\u1ea7n n\u1eefa \u0111\u1ec3 x\u00f3a';setTimeout(()=>{if(x.dataset.arm){delete x.dataset.arm;x.textContent=x.dataset.t}},3000);return false}\ndocument.getElementById('reset').addEventListener('click',()=>{if(rstConfirm()){savedAmount=0;save();render();}});setGoal(goal);\n<\/script><\/body><\/html>";const bankEl=document.getElementById('bank'),bankFr=bankEl.querySelector('iframe');
+function openBank(){if(!bankFr.srcdoc)bankFr.srcdoc=BANK;bankEl.style.display='block'}
+document.getElementById('bankx').onclick=()=>{bankEl.style.display='none'};
+let answered=false;const askEl=document.getElementById('ask');
+document.getElementById('yes').onclick=()=>{answered=true;askEl.style.display='none';door.position.z=1.7;porchLight.intensity=6;cap.textContent='Cửa đã mở… Chào mừng bạn về nhà! 🏠';cap.style.opacity=1;setTimeout(openBank,1800)};
+document.getElementById('no').onclick=()=>{answered=true;askEl.style.display='none';cap.textContent='Hẹn gặp lại nhé! Bấm ↻ Phát lại để đi tiếp hành trình.';cap.style.opacity=1};
+function loop(now){
+ requestAnimationFrame(loop);
+ if(bankEl.style.display==='block'){t0+=now-prev;prev=now;return}const dt=Math.min((now-prev)/1000,.05);prev=now;
+ const t=(now-t0)/1000,END=29.5;U.time.value=t;if(t>=END+11&&!answered&&askEl.style.display!=='flex')askEl.style.display='flex';
+ const idx=t<5?0:t<11?1:t<22.5?2:t<END?3:4;
+ if(idx!==lastIdx){lastIdx=idx;cap.style.opacity=0;phaseEl.textContent=phases[idx];pctEl.textContent=String(idx+1).padStart(2,'0')+' / 05';setTimeout(()=>{cap.textContent=caps[idx];cap.style.opacity=1},350)}
+  progressEl.style.width=(Math.min(t/40,1)*100).toFixed(1)+'%';
+ flash.style.opacity=.45*seg(t,27.2,29)*(1-seg(t,29.7,31.4));
+ let sc=space;
+ if(t<END){
+  const s=Math.min(t,28)/28,z=-3000*(.6*s+.4*ease(s));
+  train.position.set(0,0,z);train.rotation.set(0,Math.sin(t*.5)*.04,Math.sin(t*.8)*.08);
+  const a=.35+Math.sin(t*.28)*.95,r=26+seg(t,22,28)*8;
+  tmp.set(Math.sin(a)*r,7+Math.sin(t*.4)*2,Math.cos(a)*r).add(train.position);
+  if(snap){cam.position.copy(tmp);snap=false}else cam.position.lerp(tmp,1-Math.exp(-dt*3));
+  look.copy(train.position).add(new R.Vector3(0,1.5,-14));cam.lookAt(look);
+  spin.forEach(m=>m.rotation.y+=dt*.05);gal.rotation.y+=dt*.03;
+  stars.position.copy(cam.position);
+  for(let i=0;i<DN;i++)dp[i*3+2]=z+(((db[i]-z)%200+200)%200-150);
+  dGeo.attributes.position.needsUpdate=true;
+  emit(dt);if(bloom)bloom.strength=.6;
+ }else{
+  sc=ground;
+  if(!inGround){inGround=true;ground.add(train);trail.visible=false;snap=true}
+  const g=Math.min((t-END)/11,1),p=1-Math.pow(1-g,3);
+  train.position.set(0,.3+120*Math.pow(1-p,2.2),200+(-70-200)*p);
+  train.rotation.set(-.22*(1-p),0,0);
+  const a=.6+(-.86-.6)*ease(g),rr=44-8*g,h=14-3*g;
+  tmp.set(Math.sin(a)*rr,h,Math.cos(a)*rr).add(train.position);
+  if(snap){cam.position.copy(tmp);snap=false}else cam.position.lerp(tmp,1-Math.exp(-dt*3.5));
+  look.set(train.position.x+10*g,train.position.y+3,train.position.z+(-25*(1-g)-8+12*g));
+  cam.lookAt(look);dome.position.copy(cam.position);if(bloom)bloom.strength=.25;
+ }
+ if(comp){rp.scene=sc;comp.render()}else ren.render(sc,cam);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
